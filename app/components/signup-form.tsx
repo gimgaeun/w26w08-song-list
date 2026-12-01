@@ -1,34 +1,33 @@
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { Link } from "react-router";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-
-import { Link } from "react-router"
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface SignupFormProps {
-  email: string
-  password: string
-  passwordConfirm: string
-  onEmailChange: (value: string) => void
-  onPasswordChange: (value: string) => void
-  onPasswordConfirmChange: (value: string) => void
-  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void
-  loading: boolean
-  error: string | null
-  className?: string
+  className?: string;
+  email: string;
+  password: string;
+  passwordConfirm: string;
+  onEmailChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onPasswordConfirmChange: (value: string) => void;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  loading: boolean;
+  error: string | null;
 }
 
 export function SignupForm({
@@ -52,8 +51,7 @@ export function SignupForm({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form
-          onSubmit={onSubmit}>
+        <form onSubmit={onSubmit}>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -63,6 +61,7 @@ export function SignupForm({
                 placeholder="m@example.com"
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
+                disabled={loading}
                 required
               />
               <FieldDescription>
@@ -70,6 +69,7 @@ export function SignupForm({
                 with anyone else.
               </FieldDescription>
             </Field>
+
             <Field>
               <FieldLabel htmlFor="password">Password</FieldLabel>
               <Input
@@ -77,11 +77,14 @@ export function SignupForm({
                 type="password"
                 value={password}
                 onChange={(e) => onPasswordChange(e.target.value)}
-                required />
+                disabled={loading}
+                required
+              />
               <FieldDescription>
                 Must be at least 8 characters long.
               </FieldDescription>
             </Field>
+
             <Field>
               <FieldLabel htmlFor="confirm-password">
                 Confirm Password
@@ -91,19 +94,23 @@ export function SignupForm({
                 type="password"
                 value={passwordConfirm}
                 onChange={(e) => onPasswordConfirmChange(e.target.value)}
-                required />
+                disabled={loading}
+                required
+              />
               <FieldDescription>Please confirm your password.</FieldDescription>
             </Field>
 
             {error && (
               <Alert variant="destructive">
-                <AlertTitle>로그인 실패</AlertTitle>
+                <AlertTitle>회원가입 실패</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             <Field>
-              <Button type="submit">Create Account</Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? "가입 처리 중..." : "Create Account"}
+              </Button>
               <FieldDescription className="px-6 text-center">
                 계정이 이미 있으신가요? <Link to="/login">로그인</Link>
               </FieldDescription>
@@ -112,5 +119,5 @@ export function SignupForm({
         </form>
       </CardContent>
     </Card>
-  )
+  );
 }

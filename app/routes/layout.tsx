@@ -1,88 +1,102 @@
-import { Outlet, Link, useNavigate } from "react-router"
-import { useQueryClient } from "@tanstack/react-query"
-import { useAuthStore } from "~/lib/auth-store"
-import { supabase } from '../lib/supabase'
-import { Button, buttonVariants } from "@/components/ui/button"
-
+import { useEffect } from "react";
+import { Outlet, Link, useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "~/lib/auth-store";
+import { supabase } from "~/lib/supabase";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export async function clientLoader() {
     if (useAuthStore.getState().status === "loading") {
-        // 로그인 상태가 아직 로딩 중이면, 세션을 확인하고 상태를 업데이트
-        const { data: { session } } = await supabase.auth.getSession()
-        useAuthStore.getState().setSession(session)
+        const {
+            data: { session },
+        } = await supabase.auth.getSession();
+        useAuthStore.getState().setSession(session);
     }
 }
 
-// 로딩 화면. HydrateFallback 이름 정해져 있음
 export function HydrateFallback() {
-    return <div>로그인 세션 연결 중...</div>
+    return (
+        <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+            로그인 세션 연결 중...
+        </div>
+    );
 }
 
-// 오류 화면. ErrorBoundary 이름 정해져 있음
 export function ErrorBoundary() {
-    return <div>오류 발생</div>
+    return (
+        <div className="flex min-h-screen items-center justify-center text-sm text-destructive">
+            오류가 발생했습니다.
+        </div>
+    );
 }
 
 export default function Layout() {
-    const user = useAuthStore(s => s.user)
-    const githubSignIn = useAuthStore(s => s.githubSignIn)
-    const queryClient = useQueryClient()
-    const navigate = useNavigate()
+    const user = useAuthStore((s) => s.user);
+    const githubSignIn = useAuthStore((s) => s.githubSignIn);
+    const setSession = useAuthStore((s) => s.setSession);
+    const queryClient = useQueryClient();
+    const navigate = useNavigate();
 
-    const UserMenu = () => (
-        <Button
-            onClick={async () => {
-                await useAuthStore.getState().signOut()
-                queryClient.clear()
-                navigate('/')
-            }}>
-            로그아웃
-        </Button>
-    )
+    useEffect(() => {
+        const {
+            data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+            setSession(session);
+        });
 
-    const GuestMenu = () => (
-        <>
-            <Link
-                to="/login"
-                className={buttonVariants()}>
-                로그인
-            </Link>
-            <Link
-                to="/signup"
-                className={buttonVariants()}>
-                회원가입
-            </Link>
-            <Button
-                onClick={async () => {
-                    try {
-                        await githubSignIn()
-                    } catch (err: any) {
-                        alert(`GitHub 인증 실패: ${err.message}`)
-                    }
-                }}>
-                GitHub 로그인
-            </Button>
-        </>
-    )
+        return () => {
+            subscription.unsubscribe();
+        };
+    }, [setSession]);
 
     return (
-        <div>
-            <header className="header bg-blue-900 text-white p-4">
-                <nav className="flex justify-between">
-                    <Link
-                        to="/"
-                        className="text-lg font-semibold">
-                        애창곡
+        <div className="min-h-screen bg-background text-foreground">
+            <header className="border-b border-border bg-card/80 backdrop-blur">
+                <nav className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3.5">
+                    <Link to="/" className="font-heading text-lg font-semibold tracking-tight">
+                        나의 뮤지컬
                     </Link>
-                    <div>
-                        {user ? UserMenu() : GuestMenu()}
+                    <div className="flex items-center gap-2">
+                        {user ? (
+                            <Button
+                                variant="outline"
+                                onClick={async () => {
+                                    await useAuthStore.getState().signOut();
+                                    queryClient.clear();
+                                    navigate("/");
+                                }}
+                            >
+                                로그아웃
+                            </Button>
+                        ) : (
+                            <>
+                                <Link to="/login" className={buttonVariants()}>
+                                    로그인
+                                </Link>
+                                <Link to="/signup" className={buttonVariants({ variant: "outline" })}>
+                                    회원가입
+                                </Link>
+                                <Button
+                                    variant="secondary"
+                                    onClick={async () => {
+                                        try {
+                                            await githubSignIn();
+                                        } catch (err: any) {
+                                            alert(`GitHub 인증 실패: ${err.message}`);
+                                        }
+                                    }}
+                                >
+                                    GitHub 로그인
+                                </Button>
+                            </>
+                        )}
                     </div>
                 </nav>
             </header>
 
-            <main>
+            <main className="mx-auto max-w-3xl px-4 py-6">
                 <Outlet />
             </main>
         </div>
-    )
+    );
 }

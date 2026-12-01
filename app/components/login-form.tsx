@@ -1,33 +1,32 @@
-import { cn } from "cn"
-
-import { Button } from "@/components/ui/button"
+import { Link } from "react-router";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-
-import { Link } from "react-router"
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface LoginFormProps {
-  className?: string
-  email: string
-  password: string
-  onEmailChange: (value: string) => void
-  onPasswordChange: (value: string) => void
-  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void
-  loading: boolean
-  error: string | null
+  className?: string;
+  email: string;
+  password: string;
+  onEmailChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  loading: boolean;
+  error: string | null;
+  notice?: string | null;
 }
 
 export function LoginForm({
@@ -39,6 +38,7 @@ export function LoginForm({
   onSubmit,
   loading,
   error,
+  notice,
 }: LoginFormProps) {
   return (
     <Card className={cn("flex flex-col gap-6", className)}>
@@ -49,9 +49,15 @@ export function LoginForm({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form
-          onSubmit={onSubmit}>
+        <form onSubmit={onSubmit}>
           <FieldGroup>
+            {notice && (
+              <Alert>
+                <AlertTitle>안내</AlertTitle>
+                <AlertDescription>{notice}</AlertDescription>
+              </Alert>
+            )}
+
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
               <Input
@@ -60,9 +66,11 @@ export function LoginForm({
                 placeholder="m@example.com"
                 value={email}
                 onChange={(e) => onEmailChange(e.target.value)}
+                disabled={loading}
                 required
               />
             </Field>
+
             <Field>
               <div className="flex items-center">
                 <FieldLabel htmlFor="password">Password</FieldLabel>
@@ -72,7 +80,9 @@ export function LoginForm({
                 type="password"
                 value={password}
                 onChange={(e) => onPasswordChange(e.target.value)}
-                required />
+                disabled={loading}
+                required
+              />
             </Field>
 
             {error && (
@@ -83,7 +93,9 @@ export function LoginForm({
             )}
 
             <Field>
-              <Button type="submit">Login</Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? "로그인 중..." : "Login"}
+              </Button>
               <FieldDescription className="text-center">
                 계정이 없으신가요? <Link to="/signup">회원 가입</Link>
               </FieldDescription>
@@ -92,5 +104,5 @@ export function LoginForm({
         </form>
       </CardContent>
     </Card>
-  )
+  );
 }

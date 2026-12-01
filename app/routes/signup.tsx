@@ -1,82 +1,60 @@
-import { useState } from "react"
-import { SignupForm as ShadcnSignupForm } from "@/components/signup-form"
-import { useAuthStore } from "../lib/auth-store"
-import { useNavigate } from "react-router"
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { SignupForm } from "@/components/signup-form";
+import { useAuthStore } from "~/lib/auth-store";
 
-export default function SignupForm() {
-    const { signUp, status } = useAuthStore()
-    const navigate = useNavigate()
+export default function SignupPage() {
+    const signUp = useAuthStore((s) => s.signUp);
+    const status = useAuthStore((s) => s.status);
+    const navigate = useNavigate();
 
-    const [email, setEmail] = useState("")
-    const [password, setPassword] = useState("")
-    const [confirmPassword, setConfirmPassword] = useState("")
-    const [error, setError] = useState("")
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [error, setError] = useState<string | null>(null);
 
-    const handleSignup = async (e: React.SubmitEvent) => {
-        e.preventDefault()
+    const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setError(null);
+
+        if (password.length < 8) {
+            setError("비밀번호는 8자 이상이어야 합니다.");
+            return;
+        }
 
         if (password !== confirmPassword) {
-            // return alert("비밀번호가 일치하지 않습니다.")
-            return setError("비밀번호가 일치하지 않습니다.")
+            setError("비밀번호가 일치하지 않습니다.");
+            return;
         }
 
         try {
-            await signUp(email, password)
-            // alert("Email 확인하여 인증하시기 바랍니다.")
-            setError("Email 확인하여 인증하시기 바랍니다.")
-            navigate("/login")
+            const { needsEmailConfirm } = await signUp(email, password);
+            if (needsEmailConfirm) {
+                navigate("/login", {
+                    state: { message: "이메일을 확인하여 인증을 완료해 주세요." },
+                });
+            } else {
+                navigate("/");
+            }
         } catch (err: any) {
-            // alert(`회원가입 실패: ${err.message}`)
-            setError(err.message)
+            setError(err.message);
         }
-    }
-
-
-    // return (
-    //   <form onSubmit={handleSignup}>
-    //     <h2>Email 회원가입 ({status})</h2>
-    //     <input 
-    //       type="email" 
-    //       value={email} 
-    //       onChange={e => setEmail(e.target.value)} 
-    //       placeholder="이메일" 
-    //       required
-    //     />
-    //     <input 
-    //       type="password" 
-    //       value={password} 
-    //       onChange={e => setPassword(e.target.value)} 
-    //       placeholder="비밀번호" 
-    //       required
-    //     />
-    //     <input 
-    //       type="password" 
-    //       value={confirmPassword} 
-    //       onChange={e => setConfirmPassword(e.target.value)} 
-    //       placeholder="비밀번호 확인" 
-    //       required
-    //     />
-    //     <button 
-    //       type="submit" 
-    //       disabled={status === "authenticated"}>
-    //       회원가입
-    //     </button>
-    //   </form>
-    // )
-
+    };
 
     return (
-        <div className="flex min-h-[calc(100svh-4rem)] justify-center items-center px-4">
-            <ShadcnSignupForm
+        <div className="flex min-h-[calc(100svh-4rem)] items-center justify-center px-4">
+            <SignupForm
                 className="w-full max-w-sm"
                 email={email}
                 password={password}
+                passwordConfirm={confirmPassword}
                 onEmailChange={setEmail}
                 onPasswordChange={setPassword}
+                onPasswordConfirmChange={setConfirmPassword}
                 onSubmit={handleSignup}
                 loading={status === "loading"}
                 error={error}
             />
         </div>
-    )
+    );
 }

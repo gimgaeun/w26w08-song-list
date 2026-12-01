@@ -1,31 +1,18 @@
-import { create } from 'zustand'
-import type { User, Session } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { create } from "zustand";
+import type { User, Session } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
 
-export type AuthStatus = "loading"
-    | "authenticated"
-    | "unauthenticated"
+export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
 interface AuthState {
-    session: Session | null
-    user: User | null
-    status: AuthStatus
-
-    setSession: (session: Session | null) => void
-
-    signUp: (
-        email: string,
-        password: string,
-    ) => Promise<void>
-
-    signIn: (
-        email: string,
-        password: string
-    ) => Promise<void>
-
-    signOut: () => Promise<void>
-
-    githubSignIn: () => Promise<void>
+    session: Session | null;
+    user: User | null;
+    status: AuthStatus;
+    setSession: (session: Session | null) => void;
+    signUp: (email: string, password: string) => Promise<{ needsEmailConfirm: boolean }>;
+    signIn: (email: string, password: string) => Promise<void>;
+    githubSignIn: () => Promise<void>;
+    signOut: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -35,82 +22,78 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     setSession: (session) =>
         set({
-            session: session,
+            session,
             user: session?.user ?? null,
             status: session ? "authenticated" : "unauthenticated",
         }),
 
     signUp: async (email, password) => {
+        set({ status: "loading" });
         const { data, error } = await supabase.auth.signUp({
             email,
             password,
-            // options: {
-            //   // 이메일 확인 메일을 보낼 때 돌아올 주소 지정 가능
-            //   emailRedirectTo: `${window.location.origin}`,
-            // },
-        })
+        });
 
-        if (error) throw new Error(error.message)
-
-        if (!data.session) { // data.session === null
-            console.log("회원가입 성공, 이메일 확인 필요")
-            set({ status: "unauthenticated" })
-            return
+        if (error) {
+            set({ status: "unauthenticated" });
+            throw new Error(error.message);
         }
 
-        console.log("회원가입 성공", data.session.user)
+        if (!data.session) {
+            set({
+                session: null,
+                user: null,
+                status: "unauthenticated",
+            });
+            return { needsEmailConfirm: true };
+        }
 
         set({
             session: data.session,
             user: data.user,
-            status: "authenticated"
-        })
+            status: "authenticated",
+        });
+        return { needsEmailConfirm: false };
     },
 
     signIn: async (email, password) => {
+        set({ status: "loading" });
         const { data, error } = await supabase.auth.signInWithPassword({
             email,
             password,
-        })
+        });
 
-        if (error) throw new Error(error.message)
-
-        console.log("로그인 성공", data.session.user)
+        if (error) {
+            set({ status: "unauthenticated" });
+            throw new Error(error.message);
+        }
 
         set({
             session: data.session,
             user: data.session?.user ?? null,
-            status: "authenticated"
-        })
-    },
-
-    signOut: async () => {
-        await supabase.auth.signOut()
-
-        set({
-            session: null,
-            user: null,
-            status: "unauthenticated"
-        })
+            status: "authenticated",
+        });
     },
 
     githubSignIn: async () => {
-        set({ status: "loading" })
-
         const { error } = await supabase.auth.signInWithOAuth({
-            provider: 'github',
+            provider: "github",
             options: {
-                // 인증 성공 후 돌아올 사이트 주소
-                redirectTo: window.location.origin,
-            }
-        })
+                redirectTo: `${window.location.origin}/`,
+            },
+        });
 
         if (error) {
-            set({ status: "unauthenticated" })
-            throw new Error(error.message)
+            throw new Error(error.message);
         }
-
-        // 인증 성공 후, Supabase가 redirectTo 주소로 돌아오면
-        // clientLoader()에서 세션 확인 후 상태를 업데이트
     },
-}))
+
+    signOut: async () => {
+        await supabase.auth.signOut();
+        set({
+            session: null,
+            user: null,
+            status: "unauthenticated",
+        });
+    },
+}));
